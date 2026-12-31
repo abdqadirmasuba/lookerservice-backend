@@ -4,15 +4,20 @@ One Spring Boot application made of separate modules, with one Postgres database
 
 ## Run it
 
-You need Java 25 and Docker Desktop running.
+You need Java 25 and Postgres running on port 5432.
+
+First time only:
+
+1. Create two databases, `lookerservice` for development and `lookerservice_test` for tests.
+2. Copy `.env.example` to `.env` and fill in your Postgres login. Git ignores `.env`.
 
 | Task | Command |
 |---|---|
 | Start the app | `./gradlew bootRun` |
 | Run all tests | `./gradlew test` |
-| Run only the module rules (no Docker needed) | `./gradlew :app:test --tests "*ModuleBoundaryTests"` |
+| Run only the module rules (no database needed) | `./gradlew :app:test --tests "*ModuleBoundaryTests"` |
 
-`bootRun` starts Postgres from `compose.yaml`. To open the database in a client, use `localhost:5433`, database and user `lookerservice`, password `secret`.
+The app creates the schemas and tables when it starts. Docker is for production only and is not set up yet.
 
 - Health: http://localhost:8080/actuator/health
 - API docs: http://localhost:8080/swagger-ui.html
@@ -23,7 +28,8 @@ On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME` and `D
 
 ```
 app/          Starts the application; holds configuration and whole-app tests
-modules/      One Gradle subproject per module
+modules/      Business modules, one Gradle subproject each
+platform/     Helpers shared by all modules, one Gradle subproject each
 buildSrc/     Build settings shared by all subprojects
 ```
 
@@ -33,9 +39,19 @@ buildSrc/     Build settings shared by all subprojects
 | Trust, contact and money | `vetting`, `engagement`, `billing` |
 | Providers | `offering` → `provider` → `membership` |
 | Foundations | `identity`, `staff`, `catalog`, `geo`, `media` |
-| Used by all | `platform` |
 
-Each module looks like this:
+`platform` is not a module, only the folder that holds the helpers. Every module may use them.
+
+| Helper | What it does |
+|---|---|
+| `events` | Events outbox |
+| `notifications` | SMS, push and email |
+| `audit` | Audit log |
+| `jobs` | Scheduled work |
+| `settings` | Settings staff can change |
+| `ratelimits` | Limits on sign-in, codes, contacts and search |
+
+Modules and helpers have the same structure. A helper's package is `com.lookerservice.platform.<name>`, and its schema is just `<name>`.
 
 ```
 modules/geo/
@@ -49,9 +65,10 @@ modules/geo/
 ## Rules
 
 1. A module calls only modules in the layers below it. Gradle enforces this: a call upwards does not compile.
-2. A module uses only another module's `api` package. `ModuleBoundaryTests` fails otherwise.
+2. Outside code uses only the `api` package of a module or helper. `ModuleBoundaryTests` fails otherwise.
 3. When a lower module needs a higher one to react, it publishes an event from its `api` package.
-4. Each module has its own schema. No SQL, join or foreign key reaches into another module's schema. This one is checked in code review, not by a test.
-5. Event listeners must cope with receiving the same event twice.
+4. Each module and helper has its own schema. No SQL, join or foreign key reaches into another one's schema. This one is checked in code review, not by a test.
+5. Platform helpers never call a module.
+6. Event listeners must cope with receiving the same event twice.
 
-To add a module, add it to `settings.gradle.kts` and to `ModuleMigrations.SCHEMAS`.
+To add a module or helper, mark its package with `@ApplicationModule`, then add it to `settings.gradle.kts` and to `ModuleMigrations.SCHEMAS`.

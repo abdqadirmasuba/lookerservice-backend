@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 
-/** Fails the build when a module uses another module's internals. Needs no database. */
+/** Fails the build when a module or platform helper uses another one's internals. Needs no database. */
 class ModuleBoundaryTests {
 
 	private final ApplicationModules modules = ApplicationModules.of(LookerserviceApplication.class);
@@ -16,8 +16,8 @@ class ModuleBoundaryTests {
 	}
 
 	@Test
-	void everyModuleHasASchema() {
-		assertThat(modules.stream().map(module -> module.getIdentifier().toString()))
+	void everyModuleAndHelperHasASchema() {
+		assertThat(modules.stream().map(module -> module.getBasePackage().getLocalName()))
 				.containsExactlyInAnyOrderElementsOf(ModuleMigrations.SCHEMAS);
 	}
 

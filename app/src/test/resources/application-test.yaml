@@ -1,0 +1,4 @@
+# Tests use their own database, so they never touch your development data.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/lookerservice_test}

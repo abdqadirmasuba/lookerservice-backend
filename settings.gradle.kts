@@ -2,9 +2,14 @@ rootProject.name = "lookerservice"
 
 include("app")
 
-// One subproject per module. See README.md for what each one owns.
+// Helpers shared by every module. Platform is only the folder that holds them.
+listOf("events", "notifications", "audit", "jobs", "settings", "ratelimits").forEach { helper ->
+	include(helper)
+	project(":$helper").projectDir = file("platform/$helper")
+}
+
+// Business modules. See README.md for the layers.
 listOf(
-	"platform",
 	// Foundations
 	"identity", "staff", "catalog", "geo", "media",
 	// Providers

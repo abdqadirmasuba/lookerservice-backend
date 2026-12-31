@@ -35,3 +35,9 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Kotlin build files ###
+.kotlin/
+
+### Local settings and passwords ###
+.env

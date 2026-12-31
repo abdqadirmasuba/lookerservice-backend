@@ -1,17 +1,10 @@
-// Applied to every module under modules/: the libraries any module needs, plus platform.
+// Applied to every module under modules/. A module may use every platform helper.
 plugins {
-	id("lookerservice.java-conventions")
+	id("lookerservice.platform-conventions")
 }
 
 dependencies {
-	implementation("org.springframework.boot:spring-boot-starter-jooq")
-	implementation("org.springframework.boot:spring-boot-starter-security")
-	implementation("org.springframework.boot:spring-boot-starter-validation")
-	implementation("org.springframework.boot:spring-boot-starter-webmvc")
-	implementation("org.springframework.modulith:spring-modulith-starter-core")
-	annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
-
-	if (project.name != "platform") {
-		implementation(project(":platform"))
-	}
+	rootProject.subprojects
+		.filter { it.projectDir.parentFile.name == "platform" }
+		.forEach { implementation(project(it.path)) }
 }
