@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: lookerservice
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    problemdetails:
+      enabled: true
+  modulith:
+    # Events that were not delivered before a restart are sent again.
+    events:
+      republish-outstanding-events-on-restart: true
+      jdbc:
+        schema: platform
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
