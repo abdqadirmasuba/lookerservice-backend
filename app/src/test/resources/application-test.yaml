@@ -2,3 +2,12 @@
 spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/lookerservice_test}
+  # Tests never send real emails, even when .env has a login.
+  mail:
+    username: ""
+    password: ""
+
+# Scheduled work would run in the middle of a test. Tests call it themselves.
+lookerservice:
+  jobs:
+    enabled: false

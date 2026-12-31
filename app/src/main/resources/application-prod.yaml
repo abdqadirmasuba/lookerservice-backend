@@ -4,6 +4,16 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+  mail:
+    username: ${SMTP_USER}
+    password: ${SMTP_PASSWORD}
+
+lookerservice:
+  security:
+    token-secret: ${TOKEN_SECRET}
+  notifications:
+    email:
+      from: ${SMTP_FROM}
 
 server:
   forward-headers-strategy: framework

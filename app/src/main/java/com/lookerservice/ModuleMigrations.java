@@ -16,7 +16,7 @@ class ModuleMigrations {
 
 	static final List<String> SCHEMAS = List.of(
 			// Platform helpers
-			"events", "notifications", "audit", "jobs", "settings", "ratelimits",
+			"events", "notifications", "audit", "jobs", "settings", "ratelimits", "security", "errors",
 			// Modules
 			"identity", "staff", "catalog", "geo", "media",
 			"membership", "provider", "offering",

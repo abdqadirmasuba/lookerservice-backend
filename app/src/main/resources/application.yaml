@@ -8,11 +8,22 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/lookerservice}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:}
+  mail:
+    # Without a login, emails are written to the log.
+    host: ${SMTP_HOST:smtp-relay.brevo.com}
+    port: ${EMAIL_SMTP_PORT:2525}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      # Never send the login or an email without encryption.
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   threads:
     virtual:
-      enabled: true
-  mvc:
-    problemdetails:
       enabled: true
   modulith:
     # Only packages marked @ApplicationModule count, so platform itself is just a folder.
@@ -23,7 +34,21 @@ spring:
       jdbc:
         schema: events
 
+lookerservice:
+  security:
+    # Leave empty for development: a new secret is made at each start.
+    token-secret: ${TOKEN_SECRET:}
+    access-token-lifetime: 15m
+  notifications:
+    email:
+      from: ${SMTP_FROM:}
+      from-name: ${SMTP_FROM_NAME:LookerService}
+
 management:
+  health:
+    # A problem at the email service must not mark the whole app as down.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

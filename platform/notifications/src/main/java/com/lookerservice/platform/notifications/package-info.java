@@ -1,4 +1,4 @@
-/** SMS, push and email messages, each from a template. */
+/** Messages by email, WhatsApp, push and in the app, each from a template. */
 @ApplicationModule(displayName = "Notifications")
 package com.lookerservice.platform.notifications;
 

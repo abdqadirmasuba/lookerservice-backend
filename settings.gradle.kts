@@ -3,7 +3,7 @@ rootProject.name = "lookerservice"
 include("app")
 
 // Helpers shared by every module. Platform is only the folder that holds them.
-listOf("events", "notifications", "audit", "jobs", "settings", "ratelimits").forEach { helper ->
+listOf("events", "notifications", "audit", "jobs", "settings", "ratelimits", "security", "errors").forEach { helper ->
 	include(helper)
 	project(":$helper").projectDir = file("platform/$helper")
 }

@@ -6,15 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@ActiveProfiles("test")
-@AutoConfigureMockMvc
+@IntegrationTest
 class LookerserviceApplicationTests {
 
 	@Autowired
@@ -34,6 +29,21 @@ class LookerserviceApplicationTests {
 		var schemas = jdbc.sql("select table_schema from information_schema.tables where table_name = 'event_publication'")
 				.query(String.class).list();
 		assertThat(schemas).containsExactly("events");
+	}
+
+	/** Nothing may end up in public or in a schema that belongs to no module or helper. */
+	@Test
+	void everyTableIsInOneOfOurSchemas() {
+		var strays = jdbc.sql("""
+				select schemaname || '.' || tablename from pg_tables
+				where schemaname not in ('pg_catalog', 'information_schema') and schemaname not in (:ours)""")
+				.param("ours", ModuleMigrations.SCHEMAS).query(String.class).list();
+		assertThat(strays).isEmpty();
+		assertThat(jdbc.sql("""
+				select schemaname || '.' || tablename from pg_tables
+				where schemaname in ('audit', 'notifications', 'ratelimits', 'settings') and tablename <> 'flyway_schema_history'""")
+				.query(String.class).list())
+				.contains("audit.entry", "notifications.message", "notifications.device", "ratelimits.counter", "settings.setting");
 	}
 
 	@Test

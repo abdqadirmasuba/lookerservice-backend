@@ -33,6 +33,8 @@ dependencies {
 
 tasks.withType<JavaCompile> {
 	options.encoding = "UTF-8"
+	// Spring reads parameter names, for example to match a path variable.
+	options.compilerArgs.add("-parameters")
 }
 
 tasks.withType<Test> {
