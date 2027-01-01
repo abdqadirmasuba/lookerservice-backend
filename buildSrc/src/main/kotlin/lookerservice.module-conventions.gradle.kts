@@ -1,10 +1,5 @@
-// Applied to every module under modules/. A module may use every platform helper.
+// Applied to every module under modules/. Each module names the platform helpers and modules it uses
+// in its own build file.
 plugins {
 	id("lookerservice.platform-conventions")
-}
-
-dependencies {
-	rootProject.subprojects
-		.filter { it.projectDir.parentFile.name == "platform" }
-		.forEach { implementation(project(it.path)) }
 }

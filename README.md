@@ -22,7 +22,7 @@ The app creates the schemas and tables when it starts. Docker is for production 
 - Health: http://localhost:8080/actuator/health
 - API docs: http://localhost:8080/swagger-ui.html
 
-On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM`.
+On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `GOOGLE_CLIENT_IDS`.
 
 ## Layout
 
@@ -40,7 +40,7 @@ buildSrc/     Build settings shared by all subprojects
 | Providers | `offering` → `provider` → `membership` |
 | Foundations | `identity`, `staff`, `catalog`, `geo`, `media` |
 
-`platform` is not a module, only the folder that holds the helpers. Every module may use them.
+`platform` is not a module, only the folder that holds the helpers. A module may use any of them, and names the ones it uses in its `build.gradle.kts`, such as `implementation(project(":security"))`.
 
 | Helper | What it does |
 |---|---|
@@ -57,7 +57,7 @@ Modules and helpers have the same structure. A helper's package is `com.lookerse
 
 ```
 modules/identity/
-  build.gradle.kts                    Modules it may call
+  build.gradle.kts                    Helpers and modules it may call
   src/main/java/com/lookerservice/identity/
     IdentityApi.java                  The interface other modules call
     models/                           Types used in that interface, and the events it publishes
@@ -70,7 +70,7 @@ modules/identity/
   src/main/resources/db/migration/identity/   Its Flyway files: V1__name.sql, V2__name.sql
 ```
 
-Each class has its own file. A module has only the folders it needs, and can add one for something that fits nowhere else, such as `sender` in `notifications` or `config` in `security`.
+Each class has its own file. A module with many use cases groups them in folders, such as `usecase/signin`. A module has only the folders it needs, and can add one for something that fits nowhere else, such as `sender` in `notifications` or `config` in `security`.
 
 ## Paths
 
@@ -81,6 +81,14 @@ Each class has its own file. A module has only the folders it needs, and can add
 | `/api/admin/**` | Staff; add `@PreAuthorize("hasAuthority('catalog.write')")` for the permission |
 
 Use `SecurityApi.currentAccount()` to know who is calling. A user token never opens an admin path.
+
+## Sign-in
+
+The website and the mobile app use the same endpoints under `/api/public/identity`.
+
+- **Email or phone:** `sign-up`, then `sign-up/confirm` with the code. Codes go by email, or by WhatsApp for a phone number.
+- **Google:** the website or app gets an ID token from Google itself and sends it to `google`. List every client ID (website, Android, iOS) in `GOOGLE_CLIENT_IDS`. For a new person the answer is `consent_required` until both consents are sent.
+- **Staying signed in:** access tokens last 15 minutes. Send the refresh token to `refresh` to get new ones; each refresh token is used once. The app keeps it in secure storage. The website keeps it in an HttpOnly cookie on its own server, never in browser storage.
 
 ## Errors
 

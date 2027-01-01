@@ -21,6 +21,8 @@ dependencies {
 
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.springframework.modulith:spring-modulith-starter-test")
+	// Signs test ID tokens in the way Google does.
+	testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 }
 
 // Run from the root folder, where .env is.
