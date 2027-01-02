@@ -7,10 +7,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.lookerservice.identity.internal.config.IdentityProperties;
-import com.lookerservice.identity.internal.domain.RefreshToken;
 import com.lookerservice.identity.internal.domain.SignedIn;
 import com.lookerservice.identity.internal.persistence.SessionRepository;
 import com.lookerservice.platform.security.SecurityApi;
+import com.lookerservice.platform.security.models.SecretToken;
 
 @Component
 public class OpenSession {
@@ -28,7 +28,7 @@ public class OpenSession {
 	/** @param device a name the user recognises, such as "Samsung A14"; can be null */
 	@Transactional
 	public SignedIn execute(UUID userId, String device) {
-		var refreshToken = RefreshToken.create();
+		var refreshToken = SecretToken.create();
 		var expiresAt = OffsetDateTime.now().plus(properties.sessionLifetime());
 		var sessionId = sessions.add(userId, device, refreshToken, expiresAt);
 		return new SignedIn(security.tokenForUser(userId, sessionId), refreshToken, expiresAt);

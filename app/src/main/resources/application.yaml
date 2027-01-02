@@ -43,6 +43,13 @@ lookerservice:
     session-lifetime: 90d
     # The website, Android and iOS client IDs, separated by commas. Empty: Google sign-in is off.
     google-client-ids: ${GOOGLE_CLIENT_IDS:}
+  staff:
+    session-lifetime: 12h
+    # Encrypts the second-factor secrets. This one is only for development; production needs its own.
+    second-factor-key: ${SECOND_FACTOR_KEY:only-for-development-not-a-real-secret}
+    portal-url: ${ADMIN_PORTAL_URL:http://localhost:5173}
+    # Invited as super admin while there is no active staff. Empty: nobody is invited.
+    first-email: ${FIRST_STAFF_EMAIL:}
   notifications:
     email:
       from: ${SMTP_FROM:}

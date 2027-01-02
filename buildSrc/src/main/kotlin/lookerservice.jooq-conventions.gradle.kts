@@ -56,6 +56,11 @@ jooq {
 	}
 }
 
+// Editors such as VS Code only see the generated classes when their folder is listed here.
+sourceSets.main {
+	java.srcDir(layout.buildDirectory.dir("generated-sources/jooq"))
+}
+
 tasks.named("jooqCodegen") {
 	inputs.dir(migrations)
 }

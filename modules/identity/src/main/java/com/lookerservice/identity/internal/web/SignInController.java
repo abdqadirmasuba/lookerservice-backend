@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.lookerservice.identity.internal.domain.Contact;
 import com.lookerservice.identity.internal.domain.PersonName;
-import com.lookerservice.identity.internal.domain.RefreshToken;
 import com.lookerservice.identity.internal.domain.SentCode;
 import com.lookerservice.identity.internal.usecase.password.ConfirmPasswordReset;
 import com.lookerservice.identity.internal.usecase.password.StartPasswordReset;
@@ -21,6 +20,7 @@ import com.lookerservice.identity.internal.usecase.signin.SignIn;
 import com.lookerservice.identity.internal.usecase.signin.SignInWithGoogle;
 import com.lookerservice.identity.internal.usecase.signup.ConfirmSignUp;
 import com.lookerservice.identity.internal.usecase.signup.StartSignUp;
+import com.lookerservice.platform.security.models.SecretToken;
 
 /**
  * Everything someone needs before they are signed in. The website and the mobile app use the same endpoints.
@@ -76,7 +76,7 @@ class SignInController {
 
 	@PostMapping("/refresh")
 	TokensResponse refresh(@Valid @RequestBody RefreshRequest request) {
-		return TokensResponse.of(refreshSession.execute(new RefreshToken(request.refreshToken())));
+		return TokensResponse.of(refreshSession.execute(new SecretToken(request.refreshToken())));
 	}
 
 	@PostMapping("/password-reset")

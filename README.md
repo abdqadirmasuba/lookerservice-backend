@@ -22,7 +22,7 @@ The app creates the schemas and tables when it starts. Docker is for production 
 - Health: http://localhost:8080/actuator/health
 - API docs: http://localhost:8080/swagger-ui.html
 
-On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `GOOGLE_CLIENT_IDS`.
+On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `GOOGLE_CLIENT_IDS`, `SECOND_FACTOR_KEY` (at least 32 random characters; never change it later), `ADMIN_PORTAL_URL` and, for the first start, `FIRST_STAFF_EMAIL`.
 
 ## Layout
 
@@ -78,7 +78,7 @@ Each class has its own file. A module with many use cases groups them in folders
 |---|---|
 | `/api/public/**` | Everyone |
 | `/api/**` | Signed-in users |
-| `/api/admin/**` | Staff; add `@PreAuthorize("hasAuthority('catalog.write')")` for the permission |
+| `/api/admin/**` | Staff; add `@PreAuthorize("hasAuthority('catalog.write')")` for the permission. `/api/admin/me` needs none |
 
 Use `SecurityApi.currentAccount()` to know who is calling. A user token never opens an admin path.
 
@@ -89,6 +89,33 @@ The website and the mobile app use the same endpoints under `/api/public/identit
 - **Email or phone:** `sign-up`, then `sign-up/confirm` with the code. Codes go by email, or by WhatsApp for a phone number.
 - **Google:** the website or app gets an ID token from Google itself and sends it to `google`. List every client ID (website, Android, iOS) in `GOOGLE_CLIENT_IDS`. For a new person the answer is `consent_required` until both consents are sent.
 - **Staying signed in:** access tokens last 15 minutes. Send the refresh token to `refresh` to get new ones; each refresh token is used once. The app keeps it in secure storage. The website keeps it in an HttpOnly cookie on its own server, never in browser storage.
+
+## Staff
+
+Staff accounts have nothing to do with user accounts. The admin portal signs in under `/api/public/staff`.
+
+- **First super admin:** put their email in `FIRST_STAFF_EMAIL` and start the app. They get an invitation by email. Super admins invite everyone else.
+- **Joining:** the link opens `<portal>/invitation#token=...`. Send the token to `invitation` to get the QR code for an authenticator app, then send the token, a password and a code to `invitation/accept`. The answer holds 8 recovery codes, shown once.
+- **Signing in:** `sign-in` with email and password, then `sign-in/confirm` with a code from the app or a recovery code. A session ends after 12 hours. Keep the tokens in memory only.
+- **Forgotten password:** `password-reset` emails a link to `<portal>/reset-password#token=...`; `password-reset/confirm` also needs a code.
+- **Lost phone and recovery codes:** another staff member uses `reset-access`, and the person joins again.
+
+A role is a list of permissions. To add a permission, declare it as a bean in the module that checks it, and staff can then choose it for a role:
+
+```java
+@Bean
+Permission catalogWrite() {
+	return new Permission("catalog.write", "Change services and categories");
+}
+```
+
+The super admin role always has every permission. Nobody can give, or take away, more than they have themselves, and nobody can change their own roles. Permissions are inside the access token, so a change takes up to 15 minutes to reach someone who is signed in. Use `StaffApi.hasPermission` where it must count at once.
+
+## Places and services
+
+- **Places** (`geo`): districts, and areas inside them. `GET /api/public/geo/districts` lists them, and `POST /api/public/geo/nearest-area` turns a map pin into an area. Places are switched off, never deleted.
+- **Services** (`catalog`): groups, and services inside them. `GET /api/public/catalog` lists them with their synonyms. Services are retired or merged, never deleted, and other modules react to `ServiceRetired` and `ServiceMerged`.
+- The launch places and services come from the first migration. From then on, staff change them in the admin portal.
 
 ## Errors
 

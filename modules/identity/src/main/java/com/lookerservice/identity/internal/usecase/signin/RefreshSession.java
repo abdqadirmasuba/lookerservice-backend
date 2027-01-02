@@ -7,11 +7,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.lookerservice.identity.internal.config.IdentityProperties;
-import com.lookerservice.identity.internal.domain.RefreshToken;
 import com.lookerservice.identity.internal.domain.SignedIn;
 import com.lookerservice.identity.internal.persistence.SessionRepository;
 import com.lookerservice.platform.errors.ApiException;
 import com.lookerservice.platform.security.SecurityApi;
+import com.lookerservice.platform.security.models.SecretToken;
 
 /** Swaps a refresh token for new tokens. Each refresh token is used once. */
 @Component
@@ -28,14 +28,14 @@ public class RefreshSession {
 	}
 
 	@Transactional(noRollbackFor = ApiException.class)
-	public SignedIn execute(RefreshToken used) {
+	public SignedIn execute(SecretToken used) {
 		var now = OffsetDateTime.now();
 		var session = sessions.lock(used).filter(found -> found.isOpen(now)).orElseThrow(RefreshSession::ended);
 		if (session.isReplayed(used, now)) {
 			sessions.revoke(session.id());
 			throw ended();
 		}
-		var next = RefreshToken.create();
+		var next = SecretToken.create();
 		var expiresAt = now.plus(properties.sessionLifetime());
 		sessions.replaceToken(session.id(), used, next, expiresAt);
 		return new SignedIn(security.tokenForUser(session.userId(), session.id()), next, expiresAt);

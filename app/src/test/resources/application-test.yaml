@@ -2,6 +2,9 @@
 spring:
   datasource:
     url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/lookerservice_test}
+    # A test that waits for its own lock fails instead of hanging.
+    hikari:
+      connection-init-sql: set lock_timeout = '10s'
   # Tests never send real emails, even when .env has a login.
   mail:
     username: ""
@@ -11,3 +14,6 @@ spring:
 lookerservice:
   jobs:
     enabled: false
+  # No test run invites a real person.
+  staff:
+    first-email: ""

@@ -10,8 +10,8 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
 
-import com.lookerservice.identity.internal.domain.RefreshToken;
 import com.lookerservice.identity.internal.domain.Session;
+import com.lookerservice.platform.security.models.SecretToken;
 
 @Repository
 public class SessionRepository {
@@ -22,7 +22,7 @@ public class SessionRepository {
 		this.db = db;
 	}
 
-	public UUID add(UUID userId, String device, RefreshToken token, OffsetDateTime expiresAt) {
+	public UUID add(UUID userId, String device, SecretToken token, OffsetDateTime expiresAt) {
 		return db.insertInto(SESSION)
 				.set(SESSION.USER_ID, userId)
 				.set(SESSION.DEVICE, device)
@@ -32,7 +32,7 @@ public class SessionRepository {
 	}
 
 	/** Finds the session by its current token or the one before it, and locks it. */
-	public Optional<Session> lock(RefreshToken token) {
+	public Optional<Session> lock(SecretToken token) {
 		return db.selectFrom(SESSION)
 				.where(SESSION.REFRESH_TOKEN_HASH.eq(token.hash()).or(SESSION.PREVIOUS_TOKEN_HASH.eq(token.hash())))
 				.forUpdate()
@@ -40,7 +40,7 @@ public class SessionRepository {
 						row.getRefreshedAt(), row.getExpiresAt(), row.getRevokedAt()));
 	}
 
-	public void replaceToken(UUID id, RefreshToken used, RefreshToken next, OffsetDateTime expiresAt) {
+	public void replaceToken(UUID id, SecretToken used, SecretToken next, OffsetDateTime expiresAt) {
 		var now = OffsetDateTime.now();
 		db.update(SESSION)
 				.set(SESSION.PREVIOUS_TOKEN_HASH, used.hash())

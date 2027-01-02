@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import com.lookerservice.platform.security.models.SecretToken;
+
 public record Session(UUID id, UUID userId, String refreshTokenHash, OffsetDateTime refreshedAt,
 		OffsetDateTime expiresAt, OffsetDateTime revokedAt) {
 
@@ -15,7 +17,7 @@ public record Session(UUID id, UUID userId, String refreshTokenHash, OffsetDateT
 	}
 
 	/** An older token used later than a quick retry means that someone may have copied it. */
-	public boolean isReplayed(RefreshToken token, OffsetDateTime now) {
+	public boolean isReplayed(SecretToken token, OffsetDateTime now) {
 		return !refreshTokenHash.equals(token.hash()) && now.isAfter(refreshedAt.plus(RETRY_TIME));
 	}
 

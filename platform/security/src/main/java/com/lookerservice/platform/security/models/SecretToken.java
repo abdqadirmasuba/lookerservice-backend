@@ -1,4 +1,4 @@
-package com.lookerservice.identity.internal.domain;
+package com.lookerservice.platform.security.models;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -7,15 +7,15 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** A long random value that keeps someone signed in. Only its hash is stored. */
-public record RefreshToken(String value) {
+/** A long random value, such as a refresh token. Store only its hash. */
+public record SecretToken(String value) {
 
 	private static final SecureRandom RANDOM = new SecureRandom();
 
-	public static RefreshToken create() {
+	public static SecretToken create() {
 		var bytes = new byte[32];
 		RANDOM.nextBytes(bytes);
-		return new RefreshToken(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
+		return new SecretToken(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
 	}
 
 	public String hash() {
@@ -31,7 +31,7 @@ public record RefreshToken(String value) {
 	/** Keeps the token out of logs. */
 	@Override
 	public String toString() {
-		return "RefreshToken";
+		return "SecretToken";
 	}
 
 }

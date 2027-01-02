@@ -11,6 +11,9 @@ spring:
 lookerservice:
   security:
     token-secret: ${TOKEN_SECRET}
+  staff:
+    second-factor-key: ${SECOND_FACTOR_KEY}
+    portal-url: ${ADMIN_PORTAL_URL}
   notifications:
     email:
       from: ${SMTP_FROM}
