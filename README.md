@@ -194,6 +194,37 @@ Who owns what is kept in `membership`. An account owns one individual, one busin
 
 **In another module:** use `ProviderApi`. `vetting` calls `submit`, `approve`, `requestChanges`, `reject`, `approveChange` and `refuseChange`; `billing` calls `placeHold` and `liftHold`. Listen to `ProviderListed`, `ProviderUpdated`, `ProviderHidden`, `ProviderClosed` and `ChangeRequested`.
 
+## What a provider sells
+
+The services of a provider, with their prices, photos and videos, are in `offering`.
+
+| Step | Endpoint |
+|---|---|
+| Pick services from the catalog | `POST /api/providers/{id}/services` with `{"serviceIds": [...]}` |
+| Suggest one that is missing | `POST /api/providers/{id}/service-suggestions` |
+| Fill in the details | `PUT /api/providers/{id}/services/{offeredServiceId}` |
+| See them all, or remove one | `GET /api/providers/{id}/services`, `DELETE /api/providers/{id}/services/{offeredServiceId}` |
+| What clients see | `GET /api/public/providers/{id}/services` |
+
+The details are saved together, after the files were uploaded (see [Files](#files)):
+
+```json
+{
+  "description": "Taps, pipes and toilets",
+  "price": {"type": "RANGE", "from": 20000, "to": 80000, "unit": "JOB"},
+  "active": true,
+  "portfolio": [{"mediaId": "...", "kind": "PHOTO", "caption": "A new sink"}]
+}
+```
+
+- **Prices** are whole Ugandan shillings: `FIXED` and `STARTING_FROM` have only `from`, `RANGE` has both, and `ON_REQUEST` has none. Every change is written to the audit log.
+- **Photos and videos:** `portfolio` is the whole list in the right order, also with the files that were saved before. A file that is left out is removed. At most 10 for each service, of which 2 videos.
+- **Trade permits:** a service that needs one is hidden until staff approve the permit. The other services stay visible. When an approved provider adds such a service, `PermitNeeded` is published.
+- **Phone numbers** in a description or caption are flagged. Staff find them with `GET /api/admin/offering/flagged`.
+- **Changes in the catalog:** a merged service moves to the one that replaced it, with its photos. A retired service is hidden, but nothing is deleted.
+
+**In another module:** use `OfferingApi`. `vetting` calls `approvePermit` and `refusePermit`. Listen to `ServicesChanged` and `PermitNeeded`.
+
 ## Errors
 
 Throw `ApiException`, for example `ApiException.notFound("provider_not_found", "This provider does not exist.")`. Every error has the same shape, and clients react to `code`:

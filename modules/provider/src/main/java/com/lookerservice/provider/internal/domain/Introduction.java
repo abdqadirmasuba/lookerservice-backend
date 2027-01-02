@@ -1,9 +1,9 @@
 package com.lookerservice.provider.internal.domain;
 
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import com.lookerservice.platform.errors.ApiException;
+import com.lookerservice.provider.models.HiddenPhoneNumber;
 
 /**
  * The name, short description and photo of a provider or company, cleaned up.
@@ -13,9 +13,6 @@ import com.lookerservice.platform.errors.ApiException;
  */
 public record Introduction(String name, String about, UUID photoId) {
 
-	/** Nine digits or more, also with spaces, dots, dashes or brackets between them. */
-	private static final Pattern PHONE = Pattern.compile("\\d(?:[\\s().-]*\\d){8,}");
-
 	public Introduction {
 		name = name.strip().replaceAll("\\s+", " ");
 		about = about == null || about.isBlank() ? null : about.strip();
@@ -24,9 +21,8 @@ public record Introduction(String name, String about, UUID photoId) {
 		}
 	}
 
-	/** Clients sign in to see contacts, so a phone number in the text is something for staff to look at. */
 	public boolean hasPhoneNumber() {
-		return PHONE.matcher(name).find() || about != null && PHONE.matcher(about).find();
+		return HiddenPhoneNumber.isIn(name) || about != null && HiddenPhoneNumber.isIn(about);
 	}
 
 }
