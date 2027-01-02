@@ -70,7 +70,7 @@ modules/identity/
   src/main/resources/db/migration/identity/   Its Flyway files: V1__name.sql, V2__name.sql
 ```
 
-Each class has its own file. A module with many use cases groups them in folders, such as `usecase/signin`. A module has only the folders it needs, and can add one for something that fits nowhere else, such as `sender` in `notifications` or `config` in `security`.
+Each class has its own file. A module with many use cases groups them in folders, such as `usecase/signin`. A module has only the folders it needs, and can add one for something that fits nowhere else, such as `sender` in `notifications`, `config` in `security`, or `listener` for events of other modules.
 
 ## Paths
 
@@ -163,6 +163,36 @@ Shrinking a photo also removes the place where it was taken. Videos are kept as 
 4. API Tokens, Manage: create a token with **Object Read & Write** for only this bucket. Put its values in `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; the secret is shown once. Put your Cloudflare account ID in `R2_ACCOUNT_ID`.
 
 The values of the test bucket go in `.env` on your computer. Those of the production bucket are set only on the server, so nobody can change real files by accident. `./gradlew test` uses neither: it keeps files in memory.
+
+## Providers
+
+An individual or a business is a **provider**, and can be listed. A **company** is a brand above one or more businesses. Registering a company also creates its first business.
+
+Who owns what is kept in `membership`. An account owns one individual, one business or one company. The owner of a company manages all its businesses. Co-managers and workers come later.
+
+**Registering**, for the website and the mobile app. Each step is saved on its own, so people can continue later on another device.
+
+| Step | Endpoint |
+|---|---|
+| Start, with the kind, name, description and logo | `POST /api/providers`; the person needs a first and a last name |
+| See what they own, and what is still `missing` | `GET /api/providers/mine` |
+| Name, description, logo | `PUT /api/providers/{id}/introduction` |
+| Company names, description, logo | `PUT /api/companies/{id}` |
+| Area, address, map pin, how far they travel | `PUT /api/providers/{id}/location` |
+| Working days | `PUT /api/providers/{id}/hours` |
+| Contacts | `PUT /api/providers/{id}/contacts` |
+| See the page as clients will | `GET /api/providers/{id}/preview` |
+| Throw away a draft | `DELETE /api/providers/mine`, only before the first review |
+
+**Status:** draft, in review, then listed, rejected or changes requested. Only a listed provider has a public page, at `GET /api/public/providers/{slug}`. A business under a company is listed once both are approved. `GET /api/public/companies/{slug}` works while at least one business is listed.
+
+- **Hidden:** a listed provider disappears while there is a hold on it: paused by the owner (`pause`, `resume`), suspended by staff, or an unpaid fee. It returns when no hold is left.
+- **Changes after approval** are live at once, except a new name or place. That waits for a review as `requestedChange` while the old one stays visible. During a review, the name and place cannot change.
+- **Private:** the public page only says which kinds of contacts exist. It never shows the contacts, a company's legal name, or the address and pin of an individual.
+- **Phone numbers in a name or description** are flagged. Staff find them with `GET /api/admin/providers?flagged=true`.
+- **Deleted accounts:** the provider closes, and its name, contacts and place are erased.
+
+**In another module:** use `ProviderApi`. `vetting` calls `submit`, `approve`, `requestChanges`, `reject`, `approveChange` and `refuseChange`; `billing` calls `placeHold` and `liftHold`. Listen to `ProviderListed`, `ProviderUpdated`, `ProviderHidden`, `ProviderClosed` and `ChangeRequested`.
 
 ## Errors
 
