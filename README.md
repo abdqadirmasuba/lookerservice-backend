@@ -22,7 +22,7 @@ The app creates the schemas and tables when it starts. Docker is for production 
 - Health: http://localhost:8080/actuator/health
 - API docs: http://localhost:8080/swagger-ui.html
 
-On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `GOOGLE_CLIENT_IDS`, `SECOND_FACTOR_KEY` (at least 32 random characters; never change it later), `ADMIN_PORTAL_URL` and, for the first start, `FIRST_STAFF_EMAIL`.
+On the server, set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `TOKEN_SECRET` (at least 32 random characters), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `GOOGLE_CLIENT_IDS`, `SECOND_FACTOR_KEY` (at least 32 random characters; never change it later), `ADMIN_PORTAL_URL`, the four `R2_` values of the production bucket (see [Files](#files)) and, for the first start, `FIRST_STAFF_EMAIL`.
 
 ## Layout
 
@@ -116,6 +116,53 @@ The super admin role always has every permission. Nobody can give, or take away,
 - **Places** (`geo`): districts, and areas inside them. `GET /api/public/geo/districts` lists them, and `POST /api/public/geo/nearest-area` turns a map pin into an area. Places are switched off, never deleted.
 - **Services** (`catalog`): groups, and services inside them. `GET /api/public/catalog` lists them with their synonyms. Services are retired or merged, never deleted, and other modules react to `ServiceRetired` and `ServiceMerged`.
 - The launch places and services come from the first migration. From then on, staff change them in the admin portal.
+
+## Files
+
+Photos, videos and documents (`media`) are kept in Cloudflare R2. The app starts without R2, but uploads answer `media_not_set_up` until the slots in `.env` are filled in.
+
+**Uploading**, for the website and the mobile app:
+
+1. Ask for the links: `POST /api/media/uploads`, with up to 10 files.
+
+   ```json
+   {"files": [{"purpose": "SERVICE_PHOTO", "contentType": "image/jpeg", "sizeBytes": 2481033}]}
+   ```
+
+   The answer holds, for each file in the same order, a `mediaId`, an `uploadUrl` that works for 15 minutes, and `headers`.
+2. Send each file to its `uploadUrl` with a `PUT` request and exactly those `headers`. It goes straight to R2.
+3. Send the other data to its own endpoint, such as the one that saves a service, together with the media ids. This closes the upload: the files are checked, kept and saved with that data. When a file is refused, the error holds its `mediaId`, and only that file has to be sent again.
+
+A file that is never saved with anything is deleted after a day.
+
+| Purpose | Folder | Files | At most | Who can see it |
+|---|---|---|---|---|
+| `PROFILE_PHOTO` | `images/profiles/` | JPEG, PNG | 10 MB; shrunk to 1600 pixels | Everyone |
+| `SERVICE_PHOTO` | `images/services/` | JPEG, PNG | 10 MB; shrunk to 1600 pixels | Everyone |
+| `SERVICE_VIDEO` | `videos/services/` | MP4 | 50 MB and 60 seconds | Everyone |
+| `VETTING_DOCUMENT` | `documents/vetting/` | JPEG, PNG, PDF | 10 MB | Only through `MediaApi.openDocument`: a link for 5 minutes, written to the audit log |
+
+Inside each folder there is one for the year and one for the month, such as `images/services/2027/01/`. Files that are not checked yet wait in `uploads/`. The table `media.media_file` says who uploaded a file and what it belongs to.
+
+**Showing** a photo or video: use the `url` that comes with it, `/api/public/media/{mediaId}`, after the address of this API. It never changes, and leads the browser to the file. The bucket has no public address, because it also holds documents.
+
+**In another module**, call `MediaApi.receive` before the transaction and `MediaApi.attach` inside it. To add a purpose, add it to `MediaPurpose` and give it a folder in `StorageFolder`.
+
+Shrinking a photo also removes the place where it was taken. Videos are kept as they are, so a phone may have stored a place inside them. iPhone photos (HEIC) and videos (MOV) must be converted by the website or app first.
+
+**Setting up R2.** There are two buckets: one for tests and one for production. Do these steps for each, in the Cloudflare dashboard under R2 object storage:
+
+1. Create the bucket, such as `lookerservice-test` or `lookerservice-production`, without choosing a jurisdiction. Put its name in `R2_BUCKET`. Never turn on public access.
+2. Settings, CORS policy: let the website upload. List the addresses of the website for that environment:
+
+   ```json
+   [{"AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600}]
+   ```
+
+3. Settings, Object lifecycle rules: delete objects with the prefix `uploads/` after 1 day. These are uploads that were never finished.
+4. API Tokens, Manage: create a token with **Object Read & Write** for only this bucket. Put its values in `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`; the secret is shown once. Put your Cloudflare account ID in `R2_ACCOUNT_ID`.
+
+The values of the test bucket go in `.env` on your computer. Those of the production bucket are set only on the server, so nobody can change real files by accident. `./gradlew test` uses neither: it keeps files in memory.
 
 ## Errors
 

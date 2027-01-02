@@ -14,6 +14,12 @@ lookerservice:
   staff:
     second-factor-key: ${SECOND_FACTOR_KEY}
     portal-url: ${ADMIN_PORTAL_URL}
+  media:
+    r2:
+      account-id: ${R2_ACCOUNT_ID}
+      access-key-id: ${R2_ACCESS_KEY_ID}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY}
+      bucket: ${R2_BUCKET}
   notifications:
     email:
       from: ${SMTP_FROM}

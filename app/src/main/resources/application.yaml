@@ -50,6 +50,13 @@ lookerservice:
     portal-url: ${ADMIN_PORTAL_URL:http://localhost:5173}
     # Invited as super admin while there is no active staff. Empty: nobody is invited.
     first-email: ${FIRST_STAFF_EMAIL:}
+  media:
+    # Cloudflare R2. All empty: the app starts, but uploads are off.
+    r2:
+      account-id: ${R2_ACCOUNT_ID:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+      bucket: ${R2_BUCKET:}
   notifications:
     email:
       from: ${SMTP_FROM:}

@@ -26,7 +26,7 @@ import com.lookerservice.platform.settings.models.SettingType;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-@Import({ IntegrationTest.TestSettings.class, TestGoogle.class })
+@Import({ IntegrationTest.TestSettings.class, TestGoogle.class, TestStorage.class })
 public @interface IntegrationTest {
 
 	@TestConfiguration(proxyBeanMethods = false)

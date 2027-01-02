@@ -17,3 +17,10 @@ lookerservice:
   # No test run invites a real person.
   staff:
     first-email: ""
+  # Tests keep files in memory, even when .env has the R2 keys.
+  media:
+    r2:
+      account-id: ""
+      access-key-id: ""
+      secret-access-key: ""
+      bucket: ""
